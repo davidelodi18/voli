@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.4';
+const APP_VERSION = '1.8.5';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -1418,7 +1418,27 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+// se un errore di disegno blocca l'app, mostra una schermata di riserva invece della pagina bianca (non tocca i dati)
+class ErrorBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { console.error('Voli: errore di visualizzazione', err, info && info.componentStack); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <main>
+        <div className="card empty">
+          <div style={{ fontSize: 42 }}>⚠️</div>
+          <h2>Qualcosa è andato storto</h2>
+          <div className="mut small" style={{ marginBottom: 14, overflowWrap: 'anywhere' }}>{String((this.state.err && this.state.err.message) || this.state.err)}</div>
+          <button className="btn" onClick={() => location.reload()}>Ricarica</button>
+        </div>
+      </main>
+    );
+  }
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>);
 </script>
 </body>
 </html>
