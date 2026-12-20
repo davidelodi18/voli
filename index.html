@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -1348,7 +1348,7 @@ function App() {
   };
   const register = d => { let tripId = search.tripId; if (!tripId || !data.viaggi[tripId]) tripId = saveTrip().id; setDraft({ ...d, tripId }); };
   const savePrice = p => { store.update({ [`prezzi/${p.id}`]: p }); setDraft(null); showToast(`Prezzo salvato: ${eur(p.pp)}`, { label: 'Vedi storico', fn: () => goTrip(p.tripId) }); };
-  const registerFor = t => setDraft({ tripId: t.id, origine: t.origini[0] || '', destinazione: t.destinazioni[0] || '', andata: t.andata, ritorno: t.ritorno, adulti: t.adulti });
+  const registerFor = t => setDraft({ tripId: t.id, origine: (t.origini || [])[0] || '', destinazione: (t.destinazioni || [])[0] || '', andata: t.andata, ritorno: t.ritorno, adulti: t.adulti });
   const openSearchFromTrip = t => {
     setSearch({ origini: t.origini || [], destinazioni: t.destinazioni || [], ovunque: !!t.ovunque, tipo: t.tipo || 'ar', andata: t.andata || '', ritorno: t.ritorno || '', adulti: t.adulti || 1, flex: t.flex || 0, tripId: t.id, nome: t.nome });
     setTab('cerca'); window.scrollTo(0, 0);
