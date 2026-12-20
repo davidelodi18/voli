@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f766e">
@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.6';
+const APP_VERSION = '1.8.7';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -1120,7 +1120,7 @@ function ClaudeModal({ trips, onClose }) {
         <button className="btn full mt" onClick={() => openClaude(trips)}>🤖 Riapri Claude</button>
         <button className="btn ghost full" style={{ marginTop: 8 }} onClick={copy}>{copied ? '✓ Copiata' : 'Copia la richiesta'}</button>
         <details className="more" style={{ marginTop: 8 }}><summary>Vedi il testo ▾</summary>
-          <textarea id="claude-prompt" readOnly rows="4" value={text} style={{ fontSize: 12, marginTop: 6 }} onFocus={e => e.target.select()} />
+          <textarea id="claude-prompt" readOnly rows="4" value={text} style={{ fontSize: 16, marginTop: 6 }} onFocus={e => e.target.select()} />
         </details>
         <button className="btn ghost full" style={{ marginTop: 10 }} onClick={onClose}>Chiudi</button>
       </div>
