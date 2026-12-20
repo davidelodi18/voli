@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.8.3';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -474,7 +474,10 @@ function useStore() {
   };
   const replaceAll = (obj) => {
     const v = { viaggi: obj.viaggi || {}, prezzi: obj.prezzi || {}, impostazioni: obj.impostazioni || {}, scan: obj.scan || {} };
-    if (FB_ON) return dbRef.current && dbRef.current.ref(ROOT).set(clean(v));
+    if (FB_ON) {
+      if (!dbRef.current || !ready) return alert('Database non ancora connesso: backup NON importato. Riprova tra qualche secondo.');
+      return dbRef.current.ref(ROOT).set(clean(v)).catch(e => alert('Errore importazione backup: ' + e.message));
+    }
     setData(v); try { localStorage.setItem('voli_data', JSON.stringify(v)); } catch (e) {}
   };
   return { data, status, ready, update, replaceAll };
