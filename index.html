@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.5';
+const APP_VERSION = '1.8.6';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -538,8 +538,13 @@ const stopsTxt = f => (f.stops === 0 ? 'Diretto' : `${f.stops} scal${f.stops > 1
 const scanFor = (data, tripId, o, d, andata, ritorno) => {
   const sc = data.scan && data.scan[tripId] && data.scan[tripId][`${o}-${d}`];
   if (!sc || !sc.voli || (sc.andata || '') !== (andata || '') || (sc.ritorno || '') !== (ritorno || '')) return null;
-  const voli = Object.values(sc.voli).slice().sort((x, y) => ((y.ok !== false) - (x.ok !== false)) || (x.pp - y.pp));
-  return { ...sc, voli };
+  // scarta elementi null o non validi (Firebase restituisce null nei buchi degli array): valgono per tutte le letture successive
+  const isF = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const voli = Object.values(sc.voli).filter(isF).sort((x, y) => ((y.ok !== false) - (x.ok !== false)) || (x.pp - y.pp));
+  if (!voli.length) return null;
+  const ritorni = sc.ritorni ? Object.values(sc.ritorni).filter(isF) : sc.ritorni;
+  const combo = sc.combo ? Object.values(sc.combo).filter(c => isF(c) && isF(c.a) && (c.r == null || isF(c.r))) : sc.combo;
+  return { ...sc, voli, ritorni, combo, sel: isF(sc.sel) ? sc.sel : null };
 };
 function FlightRow({ f }) {
   return (
