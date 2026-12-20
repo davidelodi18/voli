@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.3';
+const APP_VERSION = '1.8.4';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -1368,7 +1368,7 @@ function App() {
   };
   const deleteTrip = t => {
     if (!confirm(`Eliminare "${t.nome}" e tutte le sue rilevazioni?`)) return;
-    const m = { [`viaggi/${t.id}`]: null };
+    const m = { [`viaggi/${t.id}`]: null, [`scan/${t.id}`]: null };
     Object.values(data.prezzi || {}).filter(p => p.tripId === t.id).forEach(p => { m[`prezzi/${p.id}`] = null; });
     store.update(m); setTripView(null);
     if (search.tripId === t.id) setSearch(s => ({ ...s, tripId: null }));
