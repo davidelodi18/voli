@@ -191,7 +191,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -334,11 +334,21 @@ const flightFrom = (x, n) => ({
   dur: durFrom(x[5]), via: x[6] || '', change: !!(x[7] & 1), sep: !!(x[7] & 2), night: !!(x[7] & 4), ok: !!(x[7] & 8),
 });
 const legTxt = f => `${f.dep}–${f.arr} (${f.stops ? (f.stops === 1 ? '1 scalo' : f.stops + ' scali') + (f.via ? ' a ' + f.via : '') : 'diretto'})`;
-const scanAuth = () => new Promise(res => {
+// accesso anonimo a Firebase per voliScan: se fallisce o non risponde entro ms, rifiuta con un errore chiaro
+const scanAuth = (ms = 15000) => new Promise((res, rej) => {
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-  if (firebase.auth().currentUser) return res();
-  const off = firebase.auth().onAuthStateChanged(u => { if (u) { off(); res(); } });
-  firebase.auth().signInAnonymously().catch(() => {});
+  const auth = firebase.auth();
+  if (auth.currentUser) return res();
+  let done = false, off = null, timer = null;
+  const end = err => {
+    if (done) return; done = true;
+    clearTimeout(timer); if (off) off();
+    if (err) { console.error(err.message); rej(err); } else res();
+  };
+  timer = setTimeout(() => end(new Error(`Voli: accesso a Firebase non riuscito entro ${ms / 1000} s (rete assente o bloccata?). Riprova più tardi.`)), ms);
+  off = auth.onAuthStateChanged(u => { if (u) end(); });
+  if (done) off();
+  auth.signInAnonymously().catch(e => end(new Error('Voli: accesso anonimo a Firebase non riuscito: ' + ((e && e.message) || e))));
 });
 window.voliScan = {
   // prepara le tratte dei viaggi indicati (tutti gli attivi se ids è vuoto) e apre la prima su Google Flights
