@@ -192,7 +192,7 @@ details.more summary::-webkit-details-marker{display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script type="text/babel" data-presets="react">
-const APP_VERSION = '1.8.8';
+const APP_VERSION = '1.8.9';
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============ CONFIG FIREBASE ============
@@ -229,10 +229,17 @@ const apName = c => (AP[c] ? AP[c].n : c);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const yymmdd = d => (d ? d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10) : '');
 const yymm = d => (d ? d.slice(2, 4) + d.slice(5, 7) : '');
-const fmtD = d => (d ? new Date(d + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' }) : '—');
-const fmtDs = d => (d ? new Date(d + 'T00:00:00').toLocaleDateString('it-IT', { day: '2-digit', month: 'short' }) : '');
-const fmtTs = ts => new Date(ts).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const eur = v => (v == null || isNaN(v) ? '—' : Number(v).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }));
+// formattatori creati una volta sola (toLocaleString ne crea uno nuovo a ogni chiamata ed è lento); stesso risultato
+const F_D = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: '2-digit', month: 'short' });
+const F_DS = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: 'short' });
+const F_TS = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const F_EUR0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const F_EUR2 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtWith = (F, x) => (isNaN(x) ? 'Invalid Date' : F.format(x));
+const fmtD = d => (d ? fmtWith(F_D, new Date(d + 'T00:00:00')) : '—');
+const fmtDs = d => (d ? fmtWith(F_DS, new Date(d + 'T00:00:00')) : '');
+const fmtTs = ts => fmtWith(F_TS, new Date(ts));
+const eur = v => (v == null || isNaN(v) ? '—' : (v % 1 ? F_EUR2 : F_EUR0).format(Number(v)));
 const today0 = () => new Date(new Date().toDateString());
 const daysTo = d => (d ? Math.round((new Date(d + 'T00:00:00') - today0()) / 86400000) : null);
 const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -780,19 +787,24 @@ function RouteCard({ o, d, sc, list, tot, andata, ritorno, best, byDest }) {
     </div>
   );
 }
-function TripOptions({ trip, combos }) {
+// React.memo: non ridisegna le opzioni se trip e combos non cambiano (es. mentre si scrive nelle note del viaggio)
+const TripOptions = React.memo(function TripOptions({ trip, combos }) {
   const [f, setF] = useState(() => normF(loadF(trip.id)));
   const upd = p => setF(prev => { const nx = { ...prev, ...p }; saveF(trip.id, nx); return nx; });
   const reset = () => { saveF(trip.id, F0); setF(F0); };
-  const all = combos.map(x => ({ ...x, its: itinsOf(x.sc, x.o, x.d) }));
-  const flat = all.flatMap(x => x.its);
+  // calcoli che dipendono solo dai voli trovati: rifatti solo quando cambiano i dati, non a ogni filtro
+  const { all, flat, ar, pMin, pMax, carriers, origins0, dests0 } = useMemo(() => {
+    const all = combos.map(x => ({ ...x, its: itinsOf(x.sc, x.o, x.d) }));
+    const flat = all.flatMap(x => x.its);
+    const prices = flat.map(i => i.pp);
+    return {
+      all, flat, ar: flat.some(it => it.r),
+      pMin: Math.floor(Math.min(...prices)), pMax: Math.ceil(Math.max(...prices)),
+      carriers: [...new Set(flat.flatMap(it => [...carriersOf(it.a), ...carriersOf(it.r)]))].sort(),
+      origins0: [...new Set(all.map(x => x.o))], dests0: [...new Set(all.map(x => x.d))],
+    };
+  }, [combos]);
   if (!flat.length) return null;
-  const ar = flat.some(it => it.r);
-  const prices = flat.map(i => i.pp);
-  const pMin = Math.floor(Math.min(...prices)), pMax = Math.ceil(Math.max(...prices));
-  const carriers = [...new Set(flat.flatMap(it => [...carriersOf(it.a), ...carriersOf(it.r)]))].sort();
-  const origins0 = [...new Set(all.map(x => x.o))];
-  const dests0 = [...new Set(all.map(x => x.d))];
   const byDest = origins0.length === 1 && dests0.length > 1;
   const origins = byDest ? dests0 : origins0;
   const fx = { ...f, byDest, max: f.max != null && f.max < pMax ? Math.max(f.max, pMin) : null };
@@ -843,7 +855,7 @@ function TripOptions({ trip, combos }) {
     {shown.map((x, i) => <RouteCard key={x.o + x.d} o={x.o} d={x.d} sc={x.sc} list={x.list} tot={x.its.length} andata={trip.andata} ritorno={trip.ritorno} best={i === 0 && shown.length > 1} byDest={byDest} />)}
     {hidden.length > 0 && <div className="card mut small">Con questi filtri non ci sono voli {byDest ? 'per' : 'da'} {hidden.map(x => apName(byDest ? x.d : x.o)).join(', ')}.</div>}
   </>;
-}
+});
 
 function HowSteps() {
   return (
@@ -1177,8 +1189,10 @@ function TripsTab({ data, onOpen, onSearch, onRegister, onAskClaude }) {
 }
 
 function TripDetail({ trip, data, store, onBack, onOpenSearch, onEditPrice, onRegister, onDelete, onAskClaude }) {
-  const prezzi = Object.values(data.prezzi || {});
-  const st = tripStats(trip.id, prezzi);
+  const st = useMemo(() => tripStats(trip.id, Object.values(data.prezzi || {})), [trip.id, data.prezzi]);
+  // tratte con voli trovati: ricalcolate solo se cambiano i dati, così scrivere nei campi del viaggio non rifà tutto
+  const combos = useMemo(() => (trip.origini || []).flatMap(o => (trip.destinazioni || []).filter(d => d !== o).map(d => ({ o, d, sc: scanFor(data, trip.id, o, d, trip.andata, trip.ritorno) }))).filter(x => x.sc),
+    [data.scan, trip.id, trip.origini, trip.destinazioni, trip.andata, trip.ritorno]);
   const [nome, setNome] = useState(trip.nome); const [target, setTarget] = useState(trip.target || ''); const [note, setNote] = useState(trip.note || '');
   useEffect(() => { setNome(trip.nome); setTarget(trip.target || ''); setNote(trip.note || ''); }, [trip.id]);
   const saveField = p => store.update({ [`viaggi/${trip.id}`]: { ...trip, ...p, aggiornato: Date.now() } });
@@ -1206,7 +1220,6 @@ function TripDetail({ trip, data, store, onBack, onOpenSearch, onEditPrice, onRe
       </div>
 
       {(() => {
-        const combos = (trip.origini || []).flatMap(o => (trip.destinazioni || []).filter(d => d !== o).map(d => ({ o, d, sc: scanFor(data, trip.id, o, d, trip.andata, trip.ritorno) }))).filter(x => x.sc);
         if (!combos.length) return st.ps.length ? null : (
           <div className="card howto">
             <h3>Nessun prezzo ancora</h3>
